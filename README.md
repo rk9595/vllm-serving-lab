@@ -1,16 +1,10 @@
 # vLLM Serving Optimization Lab
 
-A small, runnable project to **measure** the LLM-serving optimizations people
-put on resumes — continuous batching, paged KV cache, prefix caching, and
-FP8/INT8 quantization — instead of just claiming them. You stand up a server in
-each configuration, drive it with a load-test harness, and produce a real
-before/after table with p95 latency and throughput deltas.
-
-> The honest framing: continuous batching and paged KV cache are **implemented
-> by vLLM**, not by you — you *enable and tune* them. What you own end to end
-> here is the **quantization artifact**, the **benchmark harness**, the
-> **accuracy validation**, and the **measured numbers**. That's what makes the
-> claim defensible in an interview.
+A hands-on benchmarking project that quantifies the real performance impact of
+key LLM-serving optimizations — **continuous batching**, **paged KV cache**,
+**prefix caching**, and **FP8/INT8 quantization**. Stand up a vLLM server in
+each configuration, drive it with a load-test harness, and produce a concrete
+before/after comparison of p95 latency and throughput.
 
 ## What's here
 
@@ -70,13 +64,13 @@ python benchmark.py --model ./Llama-3.1-8B-Instruct-FP8 \
     --label fp8 --num-prompts 500 --concurrency 64
 ```
 
-### 4. The before/after table (your resume numbers)
+### 4. Generate the comparison table
 
 ```bash
 python compare.py --baseline baseline --against optimized fp8
 ```
 
-Example shape of the output:
+Example output:
 
 ```
 config               p95 lat (s)     Δ lat       tok/s   speedup
@@ -85,8 +79,8 @@ optimized                  0.812      -38%       1840.0     2.10x
 fp8                        0.690      -47%       2310.0     2.64x
 ```
 
-Those `Δ lat` and `speedup` columns are exactly what belongs on the resume —
-and `results/*.json` is your evidence if anyone asks.
+The `Δ lat` and `speedup` columns give you concrete, reproducible numbers
+backed by the raw JSON in `results/`.
 
 ### 5. Validate quantization accuracy (do not skip)
 
@@ -108,9 +102,9 @@ Replace `load_eval_set()` in that file with your real labeled safety set. A
 python benchmark.py --model meta-llama/Llama-3.1-70B-Instruct --label tp2 ...
 ```
 
-Compare against single-GPU to learn where TP helps (big models, latency) vs
-where comm overhead makes it not worth it (small models) — a great nuance to
-be able to discuss.
+Compare against single-GPU to understand where TP helps (large models,
+latency-sensitive workloads) vs where communication overhead outweighs the
+gain (smaller models).
 
 ## Portfolio charts
 
@@ -137,9 +131,7 @@ It strips the idea to its core: schedule at the iteration level, retire
 finished sequences immediately, and admit waiting ones into the freed slots so
 the loop is never blocked on the slowest sequence. Watch the short requests
 finish and get replaced while a long 30-token request keeps running — that's
-the tail-latency win, in ~50 readable lines. It's a great thing to be able to
-sketch on a whiteboard if an interviewer asks "how does continuous batching
-actually work?"
+the tail-latency win, in ~50 readable lines.
 
 ## Tuning knobs that move the numbers
 
